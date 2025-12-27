@@ -32,10 +32,18 @@ public class GetListPresenter<
   }
 
   public func getList(request: Request?) {
+    guard !isLoading else {
+      return
+    }
+
     isLoading = true
+    isError = false
+    
     self.useCase.execute(request: request)
       .receive(on: RunLoop.main)
-      .sink(receiveCompletion: { completion in
+      .sink(receiveCompletion: { [weak self] completion in
+        guard let self = self else { return }
+        
         switch completion {
         case .failure(let error):
           self.errorMessage = error.localizedDescription
@@ -44,8 +52,11 @@ public class GetListPresenter<
         case .finished:
           self.isLoading = false
         }
-      }, receiveValue: { list in
+      }, receiveValue: { [weak self] list in
+        guard let self = self else { return }
+        
         self.list = list
+        self.isLoading = false
       })
       .store(in: &cancellables)
   }
